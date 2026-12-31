@@ -1,0 +1,38 @@
+{
+  "category": {
+    "label": "Téma",
+    "options": [
+      { "id": "migration", "label": "Migrace" },
+      { "id": "economy", "label": "Ekonomika" }
+    ]
+  },
+  "source": {
+    "label": "Zdroj",
+    "options": [
+      { "id": "government", "label": "Vládní" },
+      { "id": "independent", "label": "Nezávislý" },
+      { "id": "socials", "label": "Sociální sítě" }
+    ]
+  },
+  "scope": {
+    "label": "Oblast",
+    "options": [
+      { "id": "domestic", "label": "Domácí" },
+      { "id": "international", "label": "Zahraniční" }
+    ]
+  },
+  "homeRegion": "CZ",
+  "regions": [
+    { "id": "EU", "label": "Evropská unie", "members": ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"] },
+    { "id": "NORDIC", "label": "Severské země", "members": ["DK", "FI", "IS", "NO", "SE"] },
+    { "id": "CZ", "label": "Česko" },
+    { "id": "GB", "label": "Velká Británie" },
+    { "id": "DE", "label": "Německo" },
+    { "id": "FR", "label": "Francie" },
+    { "id": "NL", "label": "Nizozemsko" },
+    { "id": "DK", "label": "Dánsko" },
+    { "id": "SE", "label": "Švédsko" },
+    { "id": "US", "label": "USA" },
+    { "id": "CA", "label": "Kanada" }
+  ]
+}

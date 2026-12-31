@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anton Musil – archiv příspěvků</title>
+<meta name="description" content="Prohledávatelný archiv příspěvků Antona Musila (@BlkoJa) ze sítě X.">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="band">
+  <h1>Anton Musil</h1>
+  <p>Archiv příspěvků ze sítě X. <a href="https://x.com/BlkoJa" rel="noopener">@BlkoJa</a></p>
+</header>
+<div class="search band" role="search">
+  <input id="q" type="search" placeholder="Hledat v příspěvcích" aria-label="Hledat v příspěvcích" autocomplete="off">
+  <button id="toggle" type="button" aria-expanded="false" aria-controls="filters">Filtry</button>
+</div>
+<main>
+  <section id="filters" class="band" aria-label="Filtry"></section>
+  <div class="status band">
+    <p id="count" role="status"></p>
+    <button id="clear" type="button" hidden>Zrušit filtry</button>
+    <button id="sort" type="button"></button>
+  </div>
+  <div id="feed" class="band"></div>
+  <div id="more" aria-hidden="true"></div>
+</main>
+<noscript><p class="band">Archiv potřebuje zapnutý JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
