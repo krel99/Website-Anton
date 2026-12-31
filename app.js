@@ -2,12 +2,15 @@
 {
 const BATCH = 20;
 const HANDLE = 'BlkoJa';
+// Post length in characters. 280 is the limit for free X accounts.
+const LENGTH_MAX = 2 * 280;
+const LENGTH_DEFAULT = 150;
 const $ = id => document.getElementById(id);
 const twoColumns = matchMedia('(min-width:1060px)');
 const dark = matchMedia('(prefers-color-scheme:dark)');
 
 // URL parameters double as the state, so any filtered view can be shared as a link.
-const KEYS = ['q', 'category', 'source', 'scope', 'region', 'year', 'quarter', 'sort'];
+const KEYS = ['q', 'category', 'source', 'scope', 'region', 'year', 'quarter', 'min', 'sort'];
 let state = {}, tags, posts, regionById, results = [], shown = 0, columns = [];
 
 // Lower-case and strip diacritics one character at a time, so match positions stay valid in the original text.
@@ -44,16 +47,20 @@ function prepare(raw) {
       .filter(r => regions.includes(r.id) || r.members?.some(m => regions.includes(m)))
       .map(r => r.id);
     return {
-      ...p, id, regions, haystack: fold(p.text || ''),
+      ...p, id, regions, haystack: fold(p.text || ''), length: [...(p.text || '')].length,
       facets: { category: categories, source: [p.source], scope, region, year: [year], quarter: [String(Math.ceil(month / 3))] },
     };
   }).sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// An empty value means the default, so ordinary links stay short.
+const minLength = () => (state.min === '' ? LENGTH_DEFAULT : Number(state.min));
+
 function matching(ignore = []) {
   const w = words();
   const active = ['category', 'source', 'scope', 'region', 'year', 'quarter'].filter(k => state[k] && !ignore.includes(k));
-  return posts.filter(p => active.every(k => p.facets[k].includes(state[k])) && w.every(x => p.haystack.includes(x)));
+  const min = ignore.includes('min') ? 0 : minLength();
+  return posts.filter(p => p.length >= min && active.every(k => p.facets[k].includes(state[k])) && w.every(x => p.haystack.includes(x)));
 }
 
 function tally(list, key) {
@@ -68,6 +75,7 @@ function readUrl() {
   const params = new URLSearchParams(location.search);
   state = Object.fromEntries(KEYS.map(k => [k, params.get(k) || '']));
   $('q').value = state.q;
+  if (!/^\d{1,3}$/.test(state.min) || +state.min > LENGTH_MAX) state.min = '';
 }
 
 function update(change, replace = false) {
@@ -82,10 +90,9 @@ function update(change, replace = false) {
 
 /* ---------- filters ---------- */
 
-function option(key, id, label, count, extra) {
+function option(key, id, label, count) {
   const on = state[key] === id;
-  const b = el('button', { type: 'button', id: `f-${key}-${id}`, disabled: !count && !on }, label, el('small', { textContent: count || 0 }));
-  if (extra) b.append(extra);
+  const b = el('button', { type: 'button', id: `f-${key}-${id}`, disabled: !count && !on }, label);
   b.setAttribute('aria-pressed', on);
   b.onclick = () => update({ [key]: on ? '' : id, ...(key === 'year' && { quarter: '' }) });
   return b;
@@ -93,18 +100,6 @@ function option(key, id, label, count, extra) {
 
 const row = (buttons, cls = '') => el('div', { className: 'opts ' + cls }, ...buttons);
 const group = (label, ...rows) => el('fieldset', {}, el('legend', { textContent: label }), ...rows);
-
-function yearBars(list, year, max) {
-  const n = tally(list.filter(p => p.facets.year[0] === year), 'quarter');
-  const spark = el('span', { className: 'spark' });
-  spark.setAttribute('aria-hidden', 'true');
-  for (const q of '1234') {
-    const bar = el('i');
-    bar.style.height = (n[q] || 0) / max * 100 + '%';
-    spark.append(bar);
-  }
-  return spark;
-}
 
 function renderFilters() {
   const focused = document.activeElement?.id;
@@ -127,16 +122,12 @@ function renderFilters() {
   const perYear = tally(inTime, 'year');
   const perQuarter = {};
   for (const p of inTime) { const k = p.facets.year[0] + p.facets.quarter[0]; perQuarter[k] = (perQuarter[k] || 0) + 1; }
-  const max = Math.max(1, ...Object.values(perQuarter));
   const years = [...new Set(posts.map(p => p.facets.year[0]))].sort().reverse();
-  const time = years.flatMap(y => {
-    const year = row([option('year', y, y, perYear[y], yearBars(inTime, y, max))]);
-    if (state.year !== y) return [year];
-    return [year, row([...'1234'].map(q => option('quarter', q, 'Q' + q, perQuarter[y + q])), 'quarters')];
-  });
+  const time = [row(years.reverse().map(y => option('year', y, y, perYear[y])), 'years')];
+  if (state.year) time.push(row([...'1234'].map(q => option('quarter', q, 'Q' + q, perQuarter[state.year + q])), 'quarters'));
   groups.push(group('Období', ...time));
 
-  $('filters').replaceChildren(...groups);
+  $('facets').replaceChildren(...groups);
   if (focused?.startsWith('f-')) $(focused)?.focus({ preventScroll: true });
 }
 
@@ -161,8 +152,10 @@ const formatDate = d => {
   return new Date(y, m - 1, day).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
+const who = () => el('div', { className: 'who' }, el('i', { textContent: 'AM' }), el('div', {}, el('b', { textContent: 'Anton Musil' }), el('span', { textContent: '@BlkoJa' })));
+
 function card(p) {
-  const meta = el('div', { className: 'meta' }, el('time', { dateTime: p.date, textContent: formatDate(p.date) }));
+  const meta = el('div', { className: 'meta' });
   const tag = (label, change) => meta.append(el('button', { type: 'button', textContent: label, onclick: () => { update(change); scrollTo(0, 0); } }));
   for (const key of ['category', 'source'])
     for (const o of tags[key].options) if (p.facets[key].includes(o.id)) tag(o.label, { [key]: o.id });
@@ -171,11 +164,11 @@ function card(p) {
     if (r) tag(r.label, id === tags.homeRegion ? { scope: 'domestic' } : { scope: 'international', region: id });
   }
 
-  const footer = el('footer');
+  const footer = el('footer', {}, el('time', { dateTime: p.date, textContent: formatDate(p.date) }), ' · ');
   if (p.id) footer.append(el('a', { href: `https://x.com/${HANDLE}/status/${p.id}`, rel: 'noopener', textContent: 'Zobrazit na X' }));
-  else footer.append('Ukázkový text, není to skutečný příspěvek');
-  const body = el('div', { className: 'embed' }, el('blockquote', { className: 'post' }, highlighted(p.text || ''), footer));
-  const article = el('article', {}, meta, body);
+  else footer.append('Ukázka, není to skutečný příspěvek');
+  const body = el('div', { className: 'embed' }, el('blockquote', { className: 'post' }, who(), highlighted(p.text || ''), footer));
+  const article = el('article', {}, body, meta);
   if (p.id) { body.dataset.id = p.id; embeds.observe(body); }
   return article;
 }
@@ -195,6 +188,8 @@ function render() {
   embeds.disconnect();
 
   const n = results.length;
+  $('min').value = minLength();
+  showLength();
   const form = new Intl.PluralRules('cs').select(n);
   $('count').textContent = `${n.toLocaleString('cs-CZ')} ${{ one: 'příspěvek', few: 'příspěvky' }[form] || 'příspěvků'}`;
   const active = KEYS.filter(k => state[k] && k !== 'q' && k !== 'sort').length;
@@ -205,7 +200,12 @@ function render() {
   columns = Array.from({ length: twoColumns.matches ? 2 : 1 }, () => el('div', { className: 'col' }));
   $('feed').replaceChildren(...columns);
   if (n) appendBatch();
-  else $('feed').replaceChildren(el('p', { className: 'empty', textContent: 'Nic neodpovídá. Zkuste jiné slovo nebo zrušte některý filtr.' }));
+  else {
+    const message = el('p', { className: 'empty', textContent: 'Nic neodpovídá. ' });
+    if (matching(['min']).length) message.append(el('button', { type: 'button', textContent: 'Zobrazit i kratší příspěvky', onclick: () => update({ min: '0' }) }));
+    else message.append('Zkuste jiné slovo nebo zrušte některý filtr.');
+    $('feed').replaceChildren(message);
+  }
   // Re-observing makes the observer report again even if the sentinel never left the screen.
   more.disconnect();
   more.observe($('more'));
@@ -251,11 +251,35 @@ const more = new IntersectionObserver(([e]) => {
 
 /* ---------- start ---------- */
 
+function showLength() {
+  const v = +$('min').value;
+  const text = v ? `od ${v} znaků` : 'všechny';
+  $('length').textContent = text;
+  $('min').setAttribute('aria-valuetext', text);
+  $('min').style.setProperty('--at', v / LENGTH_MAX * 100 + '%');
+}
+let sliding;
+$('min').max = LENGTH_MAX;
+$('min').oninput = () => {
+  showLength();
+  clearTimeout(sliding);
+  sliding = setTimeout(() => update({ min: +$('min').value === LENGTH_DEFAULT ? '' : $('min').value }, true), 120);
+};
+
 let typing;
 $('q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => update({ q: $('q').value.trim() }, true), 150); };
 $('toggle').onclick = () => $('toggle').setAttribute('aria-expanded', $('filters').classList.toggle('open'));
+function showTags(on) {
+  $('feed').classList.toggle('tagged', on);
+  $('tags').textContent = on ? 'Skrýt štítky' : 'Zobrazit štítky';
+  try { localStorage.setItem('tags', on ? '1' : ''); } catch { /* storage blocked */ }
+}
+let tagged = false;
+try { tagged = !!localStorage.getItem('tags'); } catch { /* storage blocked */ }
+showTags(tagged);
+$('tags').onclick = () => showTags(!$('feed').classList.contains('tagged'));
 $('sort').onclick = () => update({ sort: state.sort ? '' : 'oldest' });
-$('clear').onclick = () => { clearTimeout(typing); $('q').value = ''; update(Object.fromEntries(KEYS.filter(k => k !== 'sort').map(k => [k, '']))); };
+$('clear').onclick = () => { clearTimeout(typing); clearTimeout(sliding); $('q').value = ''; update(Object.fromEntries(KEYS.filter(k => k !== 'sort').map(k => [k, '']))); };
 addEventListener('popstate', () => { readUrl(); render(); });
 twoColumns.addEventListener('change', () => posts && render());
 

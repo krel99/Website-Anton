@@ -28,6 +28,7 @@ Add an entry to `data/posts.json`:
 - `category`, `source` and `regions` must use ids from `data/tags.json`. Unknown ids are reported in the browser console.
 - Domestic/international is worked out from `regions`: `CZ` is domestic, anything else international, and a post can be both.
 - Year and quarter come from `date`.
+- Post length is counted from `text`, so send it in full. Posts under 150 characters are hidden until the visitor moves the slider; the default and maximum are `LENGTH_DEFAULT` and `LENGTH_MAX` at the top of `app.js`.
 
 Entries with `"sample": true` are placeholders, not real posts. Delete them before launch.
 

@@ -9,27 +9,35 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="band">
-  <h1>Anton Musil</h1>
-  <p>Archiv příspěvků ze sítě X. <a href="https://x.com/BlkoJa" rel="noopener">@BlkoJa</a></p>
-</header>
-<div class="search band" role="search">
-  <input id="q" type="search" placeholder="Hledat v příspěvcích" aria-label="Hledat v příspěvcích" autocomplete="off">
-  <button id="toggle" type="button" aria-expanded="false" aria-controls="filters">Filtry</button>
-</div>
-<main class="band">
-  <section id="filters" aria-label="Filtry"></section>
-  <div class="results">
-    <div class="status">
-      <p id="count" role="status"></p>
-      <button id="clear" type="button" hidden>Zrušit filtry</button>
-      <button id="sort" type="button"></button>
-    </div>
-    <div id="feed"></div>
-    <div id="more" aria-hidden="true"></div>
+<aside>
+  <header>
+    <h1>Anton Musil</h1>
+    <p>Archiv příspěvků ze sítě X, <a href="https://x.com/BlkoJa" rel="noopener">@BlkoJa</a></p>
+  </header>
+  <div class="search" role="search">
+    <input id="q" type="search" placeholder="Hledat" aria-label="Hledat v příspěvcích" autocomplete="off">
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="filters">Filtry</button>
   </div>
+  <section id="filters" aria-label="Filtry">
+    <div id="facets"></div>
+    <div class="length">
+      <label for="min">Délka příspěvku</label><output id="length" for="min"></output>
+      <input id="min" type="range" min="0" max="560" step="10" value="150">
+      <div class="scale" aria-hidden="true"><span>0</span><span>280</span><span>560</span></div>
+    </div>
+  </section>
+</aside>
+<main>
+  <div class="status">
+    <p id="count" role="status"></p>
+    <button id="clear" type="button" hidden>Zrušit filtry</button>
+    <button id="tags" type="button"></button>
+    <button id="sort" type="button"></button>
+  </div>
+  <div id="feed"></div>
+  <div id="more" aria-hidden="true"></div>
 </main>
-<noscript><p class="band">Archiv potřebuje zapnutý JavaScript.</p></noscript>
+<noscript><p>Archiv potřebuje zapnutý JavaScript.</p></noscript>
 <script src="app.js"></script>
 </body>
 </html>
