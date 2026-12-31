@@ -3,7 +3,7 @@
 const BATCH = 20;
 const HANDLE = 'BlkoJa';
 const $ = id => document.getElementById(id);
-const twoColumns = matchMedia('(min-width:700px)');
+const twoColumns = matchMedia('(min-width:1060px)');
 const dark = matchMedia('(prefers-color-scheme:dark)');
 
 // URL parameters double as the state, so any filtered view can be shared as a link.
@@ -92,7 +92,7 @@ function option(key, id, label, count, extra) {
 }
 
 const row = (buttons, cls = '') => el('div', { className: 'opts ' + cls }, ...buttons);
-const group = (label, cls, ...rows) => el('fieldset', { className: cls }, el('legend', { textContent: label }), ...rows);
+const group = (label, ...rows) => el('fieldset', {}, el('legend', { textContent: label }), ...rows);
 
 function yearBars(list, year, max) {
   const n = tally(list.filter(p => p.facets.year[0] === year), 'quarter');
@@ -113,12 +113,12 @@ function renderFilters() {
     return row(tags[key].options.map(o => option(key, o.id, o.label, n[o.id])));
   };
 
-  const scope = group(tags.scope.label, '', simple('scope'));
-  const groups = [group(tags.category.label, '', simple('category')), group(tags.source.label, '', simple('source')), scope];
+  const scope = group(tags.scope.label, simple('scope'));
+  const groups = [group(tags.category.label, simple('category')), group(tags.source.label, simple('source')), scope];
 
   if (state.scope === 'international') {
     const n = tally(matching(['region']), 'region');
-    groups.push(group('Země nebo skupina zemí', 'wide', row(tags.regions
+    groups.push(group('Země nebo skupina zemí', row(tags.regions
       .filter(r => r.id !== tags.homeRegion && (n[r.id] || state.region === r.id))
       .map(r => option('region', r.id, r.label, n[r.id])))));
   }
@@ -129,9 +129,12 @@ function renderFilters() {
   for (const p of inTime) { const k = p.facets.year[0] + p.facets.quarter[0]; perQuarter[k] = (perQuarter[k] || 0) + 1; }
   const max = Math.max(1, ...Object.values(perQuarter));
   const years = [...new Set(posts.map(p => p.facets.year[0]))].sort().reverse();
-  const time = [row(years.map(y => option('year', y, y, perYear[y], yearBars(inTime, y, max))), 'years')];
-  if (state.year) time.push(row([...'1234'].map(q => option('quarter', q, 'Q' + q, perQuarter[state.year + q]))));
-  groups.push(group('Období', 'wide', ...time));
+  const time = years.flatMap(y => {
+    const year = row([option('year', y, y, perYear[y], yearBars(inTime, y, max))]);
+    if (state.year !== y) return [year];
+    return [year, row([...'1234'].map(q => option('quarter', q, 'Q' + q, perQuarter[y + q])), 'quarters')];
+  });
+  groups.push(group('Období', ...time));
 
   $('filters').replaceChildren(...groups);
   if (focused?.startsWith('f-')) $(focused)?.focus({ preventScroll: true });
